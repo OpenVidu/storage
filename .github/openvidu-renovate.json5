@@ -1,0 +1,64 @@
+// Dependencies of OpenVidu/storage: which ones are updated, and how.
+//
+// The central dependency automation of OpenVidu runs Renovate with this file. The Renovate and
+// Dependabot apps of GitHub do not read it, and the automation does not read renovate.json,
+// which is LiveKit's. Every dependency has one of these types, in `dependencyDashboardCategory`:
+//
+//   1 production    ends inside an artifact that OpenVidu ships: the openvidu/egress image,
+//                   which uses this module in place of github.com/livekit/storage
+//   2 manual        new versions are only reported: a person starts the update. None here
+//   3 development   everything else. New versions are merged on their own when the tests pass
+//
+// This repository is a fork of livekit/storage. What LiveKit brings (most of the three go.mod
+// files, the workflows) moves when the fork is synced with LiveKit, so the first rule leaves
+// everything out and the next ones bring back what OpenVidu adds: the Azure identity library of
+// Managed Identity authentication, and the actions of the workflows that run in this fork. A
+// sync that conflicts on those takes the higher version.
+//
+// Major versions are only reported, whatever the type. A dependency that matches no rule has
+// no type, and the automation reports it.
+//
+// The last rule that matches a dependency wins.
+{
+  $schema: "https://docs.renovatebot.com/renovate-schema.json",
+
+  postUpdateOptions: ["gomodTidy"],
+
+  packageRules: [
+    // --- Left out: what LiveKit brings ----------------------------------------------------
+    {
+      description: "Everything, unless a rule below brings it back",
+      matchPackageNames: ["*"],
+      enabled: false,
+    },
+
+    // --- Type 1 ---------------------------------------------------------------------------
+    {
+      description: "Azure Managed Identity authentication, used when account_key is empty",
+      matchManagers: ["gomod"],
+      matchFileNames: ["go.mod"],
+      matchDepNames: ["github.com/Azure/azure-sdk-for-go/sdk/azidentity"],
+      enabled: true,
+      dependencyDashboardCategory: "1 production",
+    },
+
+    // --- Type 3 ---------------------------------------------------------------------------
+    {
+      // The PR Slack Notifier is LiveKit's: it notifies LiveKit's Slack.
+      description: "The actions of the workflows that test this module and release objects/",
+      matchManagers: ["github-actions"],
+      matchFileNames: [
+        ".github/workflows/test.yaml",
+        ".github/workflows/objects-release.yaml",
+        ".github/workflows/objects-version.yaml",
+      ],
+      enabled: true,
+      dependencyDashboardCategory: "3 development",
+    },
+    {
+      description: "Labels of the GitHub runners, changed by hand",
+      matchDepTypes: ["github-runner"],
+      enabled: false,
+    },
+  ],
+}
